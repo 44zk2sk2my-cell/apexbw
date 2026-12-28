@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ApexBW" />
+  <meta name="theme-color" content="#0B0D10" />
+  <title>ApexBW — Guided Home Workout</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS & RESET (ZERO EXTERNAL DEPENDENCIES)
+    ============================================================ */
+    :root {
+      --bg: #0B0D10;
+      --surface: #161A20;
+      --surface-2: #1C2129;
+      --border: #222832;
+      --emerald: #10B981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+      --emerald-glow: rgba(16, 185, 129, 0.25);
+      --blue: #3B82F6;
+      --blue-dim: rgba(59, 130, 246, 0.14);
+      --text: #FFFFFF;
+      --muted: #9CA3AF;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --radius: 16px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      border: none;
+      background: none;
+      color: inherit;
+      padding: 0;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    /* ============================================================
+       APP SHELL
+    ============================================================ */
+    .app-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--bg);
+      padding-top: var(--sat);
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px calc(92px + var(--sab));
+    }
+
+    .scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* ============================================================
+       HEADERS & NAVIGATION
+    ============================================================ */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 13, 16, 0.92);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--emerald-dim);
+      border: 1px solid var(--emerald-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--emerald);
+      box-shadow: 0 0 14px var(--emerald-glow);
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .bottom-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(64px + var(--sab));
+      padding-bottom: var(--sab);
+      background: rgba(11, 13, 16, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      z-index: 20;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-btn.active {
+      color: var(--emerald);
+    }
+
+    /* ============================================================
+       CARDS, BADGES & BUTTONS
+    ============================================================ */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-glow {
+      border-color: var(--emerald-border);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--surface) 100%);
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-emerald {
+      background: var(--emerald-dim);
+      color: var(--emerald);
+    }
+
+    .badge-blue {
+      background: var(--blue-dim);
+      color: var(--blue);
+    }
+
+    .badge-muted {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px 18px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #052016;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px var(--emerald-glow);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 15px 18px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .sticky-cta {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 12px 16px calc(14px + var(--sab));
+      background: linear-gradient(180deg, rgba(11, 13, 16, 0) 0%, rgba(11, 13, 16, 0.94) 30%, var(--bg) 100%);
+      z-index: 25;
+    }
+
+    /* ============================================================
+       HOME / ROUTINE CARDS
+    ============================================================ */
+    .routine-card {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .routine-card:active {
+      border-color: var(--emerald-border);
+    }
+
+    .routine-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .routine-desc {
+      margin: 5px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .routine-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .routine-meta span strong {
+      color: var(--text);
+    }
+
+    /* ============================================================
+       PRE-WORKOUT OVERVIEW (MATCHING SCREENSHOT 1)
+    ============================================================ */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .settings-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .section-heading {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .ex-list-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ex-list-row:last-child {
+      border-bottom: none;
+    }
+
+    .ex-thumb {
+      width: 72px;
+      height: 58px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .ex-row-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .ex-row-sub {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 3px 0 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================
+       GUIDED ACTIVE PLAYER (MATCHING SCREENSHOTS 2 & 4)
+    ============================================================ */
+    .seg-progress {
+      display: flex;
+      gap: 4px;
+      padding: 10px 16px 6px;
+      flex-shrink: 0;
+    }
+
+    .seg-bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .seg-bar.done {
+      background: var(--emerald);
+    }
+
+    .seg-bar.current {
+      background: rgba(16, 185, 129, 0.35);
+    }
+
+    .seg-bar.current::after {
+      content: "";
+      display: block;
+      width: 55%;
+      height: 100%;
+      background: var(--emerald);
+      border-radius: 99px;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 16px 10px;
+      flex-shrink: 0;
+    }
+
+    .next-preview-top {
+      text-align: right;
+      min-width: 0;
+    }
+
+    .next-preview-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    .next-preview-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .hero-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      position: relative;
+      overflow: hidden;
+      min-height: 220px;
+    }
+
+    .prep-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 13, 16, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    .prep-num {
+      font-size: 84px;
+      font-weight: 900;
+      color: var(--emerald);
+      line-height: 1;
+      text-shadow: 0 0 28px var(--emerald-glow);
+    }
+
+    .player-bottom {
+      padding: 12px 20px calc(22px + var(--sab));
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .player-ex-title-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .player-ex-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .info-q {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid var(--muted);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .huge-readout {
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      margin: 10px 0 20px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .ctrl-round {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .ctrl-main-pill {
+      flex: 1;
+      max-width: 190px;
+      height: 56px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #052016;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      box-shadow: 0 8px 24px var(--emerald-glow);
+    }
+
+    /* ============================================================
+       REST TRANSITION SCREEN (MATCHING SCREENSHOTS 3 & 5)
+    ============================================================ */
+    .rest-screen-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 28px 16px calc(18px + var(--sab));
+      text-align: center;
+    }
+
+    .rest-header-lbl {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--emerald);
+    }
+
+    .rest-huge-time {
+      font-size: 64px;
+      font-weight: 900;
+      line-height: 1.05;
+      margin: 10px 0 22px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rest-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-width: 300px;
+      width: 100%;
+      margin: 0 auto 28px;
+    }
+
+    .rest-next-divider {
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      margin-bottom: 14px;
+    }
+
+    .rest-preview-card {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 180px;
+    }
+
+    /* ============================================================
+       HISTORY & COMPLETION
+    ============================================================ */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-big {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-top: 4px;
+    }
+
+    .complete-icon {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: var(--emerald-dim);
+      border: 2px solid var(--emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 24px auto 16px;
+      color: var(--emerald);
+      box-shadow: 0 0 28px var(--emerald-glow);
+    }
+
+    /* ============================================================
+       MODALS & TOAST
+    ============================================================ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 24px 24px 0 0;
+      padding: 20px 18px calc(24px + var(--sab));
+    }
+
+    .modal-stage {
+      background: var(--bg);
+      border: 1px solid var(--emerald-border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 14px 0;
+    }
+
+    .pill-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0 18px;
+    }
+
+    .opt-pill {
+      padding: 11px 8px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .opt-pill.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #052016;
+    }
+
+    .cue-list {
+      margin: 8px 0 16px;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .cue-list li {
+      margin-bottom: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + var(--sat));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #064E3B;
+      border: 1px solid var(--emerald);
+      color: #ECFDF5;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 80;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.hidden {
+      display: none;
+    }
+
+    /* ============================================================
+       WEBKIT-SAFE SVG KEYFRAME ANIMATIONS (12 EXERCISES)
+    ============================================================ */
+    @-webkit-keyframes pushupY { 0%,100% { -webkit-transform: translateY(0); transform: translateY(0); } 50% { -webkit-transform: translateY(13px); transform: translateY(13px); } }
+    @keyframes pushupY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(13px); } }
+
+    @-webkit-keyframes pikeY { 0%,100% { -webkit-transform: translateY(0); transform: translateY(0); } 50% { -webkit-transform: translateY(10px); transform: translateY(10px); } }
+    @keyframes pikeY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+
+    @-webkit-keyframes dipY { 0%,100% { -webkit-transform: translateY(0); transform: translateY(0); } 50% { -webkit-transform: translateY(13px); transform: translateY(13px); } }
+    @keyframes dipY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(13px); } }
+
+    @-webkit-keyframes tapSwing { 0%,100% { -webkit-transform: rotate(0deg); transform: rotate(0deg); } 50% { -webkit-transform: rotate(-18deg); transform: rotate(-18deg); } }
+    @keyframes tapSwing { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-18deg); } }
+
+    @-webkit-keyframes circleSpin { 0% { -webkit-transform: rotate(0deg); transform: rotate(0deg); } 100% { -webkit-transform: rotate(360deg); transform: rotate(360deg); } }
+    @keyframes circleSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    @-webkit-keyframes plankGlow { 0%,100% { opacity: 0.3; -webkit-transform: scaleY(1); transform: scaleY(1); } 50% { opacity: 0.9; -webkit-transform: scaleY(1.25); transform: scaleY(1.25); } }
+    @keyframes plankGlow { 0%,100% { opacity: 0.3; transform: scaleY(1); } 50% { opacity: 0.9; transform: scaleY(1.25); } }
+
+    @-webkit-keyframes climberA { 0%,100% { -webkit-transform: translateX(0); transform: translateX(0); } 50% { -webkit-transform: translateX(-18px) translateY(-5px); transform: translateX(-18px) translateY(-5px); } }
+    @keyframes climberA { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-18px) translateY(-5px); } }
+
+    @-webkit-keyframes climberB { 0%,100% { -webkit-transform: translateX(-18px) translateY(-5px); transform: translateX(-18px) translateY(-5px); } 50% { -webkit-transform: translateX(0); transform: translateX(0); } }
+    @keyframes climberB { 0%,100% { transform: translateX(-18px) translateY(-5px); } 50% { transform: translateX(0); } }
+
+    @-webkit-keyframes crunchRot { 0%,100% { -webkit-transform: rotate(0deg); transform: rotate(0deg); } 50% { -webkit-transform: rotate(24deg); transform: rotate(24deg); } }
+    @keyframes crunchRot { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(24deg); } }
+
+    @-webkit-keyframes kickA { 0%,100% { -webkit-transform: rotate(0deg); transform: rotate(0deg); } 50% { -webkit-transform: rotate(-28deg); transform: rotate(-28deg); } }
+    @keyframes kickA { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-28deg); } }
+
+    @-webkit-keyframes kickB { 0%,100% { -webkit-transform: rotate(-28deg); transform: rotate(-28deg); } 50% { -webkit-transform: rotate(0deg); transform: rotate(0deg); } }
+    @keyframes kickB { 0%,100% { transform: rotate(-28deg); } 50% { transform: rotate(0deg); } }
+
+    @-webkit-keyframes jackArm { 0%,100% { -webkit-transform: rotate(0deg); transform: rotate(0deg); } 50% { -webkit-transform: rotate(-115deg); transform: rotate(-115deg); } }
+    @keyframes jackArm { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-115deg); } }
+
+    @-webkit-keyframes jackArmR { 0%,100% { -webkit-transform: rotate(0deg); transform: rotate(0deg); } 50% { -webkit-transform: rotate(115deg); transform: rotate(115deg); } }
+    @keyframes jackArmR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(115deg); } }
+
+    @-webkit-keyframes stretchSway { 0%,100% { -webkit-transform: translateX(0); transform: translateX(0); } 50% { -webkit-transform: translateX(-6px); transform: translateX(-6px); } }
+    @keyframes stretchSway { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+
+    .a-pushup { -webkit-animation: pushupY 2s ease-in-out infinite; animation: pushupY 2s ease-in-out infinite; }
+    .a-pike { -webkit-animation: pikeY 2s ease-in-out infinite; animation: pikeY 2s ease-in-out infinite; }
+    .a-dip { -webkit-animation: dipY 1.9s ease-in-out infinite; animation: dipY 1.9s ease-in-out infinite; }
+    .a-tap { -webkit-animation: tapSwing 1.4s ease-in-out infinite; animation: tapSwing 1.4s ease-in-out infinite; transform-origin: 82px 38px; }
+    .a-circle { -webkit-animation: circleSpin 2.2s linear infinite; animation: circleSpin 2.2s linear infinite; transform-origin: 60px 30px; }
+    .a-plank { -webkit-animation: plankGlow 1.8s ease-in-out infinite; animation: plankGlow 1.8s ease-in-out infinite; transform-origin: 58px 44px; }
+    .a-climber-a { -webkit-animation: climberA 0.9s ease-in-out infinite; animation: climberA 0.9s ease-in-out infinite; }
+    .a-climber-b { -webkit-animation: climberB 0.9s ease-in-out infinite; animation: climberB 0.9s ease-in-out infinite; }
+    .a-crunch { -webkit-animation: crunchRot 1.8s ease-in-out infinite; animation: crunchRot 1.8s ease-in-out infinite; transform-origin: 56px 56px; }
+    .a-kick-a { -webkit-animation: kickA 0.75s ease-in-out infinite; animation: kickA 0.75s ease-in-out infinite; transform-origin: 54px 58px; }
+    .a-kick-b { -webkit-animation: kickB 0.75s ease-in-out infinite; animation: kickB 0.75s ease-in-out infinite; transform-origin: 54px 58px; }
+    .a-jack-l { -webkit-animation: jackArm 1s ease-in-out infinite; animation: jackArm 1s ease-in-out infinite; transform-origin: 60px 28px; }
+    .a-jack-r { -webkit-animation: jackArmR 1s ease-in-out infinite; animation: jackArmR 1s ease-in-out infinite; transform-origin: 60px 28px; }
+    .a-stretch { -webkit-animation: stretchSway 2.4s ease-in-out infinite; animation: stretchSway 2.4s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ============================================================
+         1. HOME / ROUTINES SCREEN
+    ============================================================ -->
+    <section id="screen-home" class="screen active">
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <div>
+            <h1 class="header-title">ApexBW</h1>
+            <p class="header-sub">Zero Equipment • Home Workouts</p>
+          </div>
+        </div>
+        <button id="sound-toggle-btn" class="circle-btn" type="button" aria-label="Toggle sound">
+          <svg id="sound-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+      </header>
+      <div id="home-scroll" class="scroll-area"></div>
+      <nav class="bottom-nav" aria-label="Main Tabs">
+        <button class="nav-btn active" data-tab="home" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span>Routines</span>
+        </button>
+        <button class="nav-btn" data-tab="history" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v5h5"></path>
+            <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
+            <path d="M12 7v5l4 2"></path>
+          </svg>
+          <span>History</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ============================================================
+         2. HISTORY SCREEN
+    ============================================================ -->
+    <section id="screen-history" class="screen">
+      <header class="top-bar">
+        <div>
+          <h1 class="header-title">History</h1>
+          <p class="header-sub" id="history-sub">Completed home sessions</p>
+        </div>
+      </header>
+      <div id="history-scroll" class="scroll-area"></div>
+      <nav class="bottom-nav" aria-label="Main Tabs">
+        <button class="nav-btn" data-tab="home" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span>Routines</span>
+        </button>
+        <button class="nav-btn active" data-tab="history" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v5h5"></path>
+            <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
+            <path d="M12 7v5l4 2"></path>
+          </svg>
+          <span>History</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ============================================================
+         3. PRE-WORKOUT OVERVIEW SCREEN (SCREENSHOT 1)
+    ============================================================ -->
+    <section id="screen-overview" class="screen">
+      <header class="top-bar">
+        <button id="overview-back-btn" class="circle-btn" type="button" aria-label="Back to Routines">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <h1 id="overview-title" class="header-title" style="font-size:16px;">Workout</h1>
+        <div style="width:38px;"></div>
+      </header>
+      <div id="overview-scroll" class="scroll-area"></div>
+      <div class="sticky-cta">
+        <button id="overview-start-btn" class="btn-primary" type="button">Start</button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         4. FULL-SCREEN GUIDED ACTIVE PLAYER (SCREENSHOTS 2 & 4)
+    ============================================================ -->
+    <section id="screen-player" class="screen">
+      <div id="player-progress" class="seg-progress"></div>
+      <div class="player-top">
+        <button id="player-close-btn" class="circle-btn" type="button" aria-label="Exit workout">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="next-preview-top">
+            <div id="player-next-name" class="next-preview-name">—</div>
+            <div class="next-preview-lbl">Next</div>
+          </div>
+          <button id="player-info-btn" class="circle-btn" type="button" aria-label="Exercise Guide">
+            <span style="font-size:14px;font-weight:900;">?</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-stage">
+        <div id="player-svg-wrap"></div>
+        <div id="prep-overlay" class="prep-overlay" style="display:none;">
+          <div style="font-size:12px;font-weight:800;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Get Ready</div>
+          <div id="prep-num" class="prep-num">3</div>
+        </div>
+      </div>
+
+      <div class="player-bottom">
+        <div class="player-ex-title-row">
+          <h2 id="player-ex-name" class="player-ex-title">EXERCISE</h2>
+          <button id="player-ex-q" class="info-q" type="button" aria-label="Exercise details">?</button>
+        </div>
+        <div>
+          <span id="player-muscle-badge" class="badge badge-emerald">Target</span>
+        </div>
+        <div id="player-readout" class="huge-readout">00:30</div>
+        <div id="player-controls" class="player-controls"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         5. FULL-SCREEN REST TRANSITION SCREEN (SCREENSHOTS 3 & 5)
+    ============================================================ -->
+    <section id="screen-rest" class="screen">
+      <div class="rest-screen-wrap">
+        <div class="rest-header-lbl">REST</div>
+        <div id="rest-readout" class="rest-huge-time">00:30</div>
+        <div class="rest-btn-row">
+          <button id="rest-plus-btn" class="btn-secondary" type="button">+ 10s</button>
+          <button id="rest-skip-btn" class="btn-primary" type="button">Skip</button>
+        </div>
+
+        <div class="rest-next-divider">
+          <div style="font-size:12px;color:var(--muted);font-weight:600;">Next</div>
+          <div class="player-ex-title-row" style="margin-top:4px;">
+            <span id="rest-next-name" class="player-ex-title" style="font-size:16px;">NEXT EXERCISE</span>
+            <button id="rest-next-info" class="info-q" type="button" aria-label="Next exercise guide">?</button>
+          </div>
+          <div id="rest-next-target" style="font-size:15px;font-weight:800;color:var(--emerald);margin-top:2px;">00:30</div>
+        </div>
+
+        <div id="rest-preview-card" class="rest-preview-card"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         6. COMPLETION SCREEN
+    ============================================================ -->
+    <section id="screen-complete" class="screen">
+      <div id="complete-scroll" class="scroll-area" style="text-align:center;"></div>
+    </section>
+
+    <!-- ============================================================
+         MODALS (EXERCISE GUIDE & WORKOUT SETTINGS)
+    ============================================================ -->
+    <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div id="modal-sheet" class="modal-sheet"></div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         SAFE LOCALSTORAGE WITH IN-MEMORY FALLBACK
+      ============================================================ */
+      var memStore = {};
+      function safeGet(k) {
+        try { if (window.localStorage) return window.localStorage.getItem(k); } catch (e) {}
+        return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null;
+      }
+      function safeSet(k, v) {
+        try { if (window.localStorage) { window.localStorage.setItem(k, v); return; } } catch (e) {}
+        memStore[k] = String(v);
+      }
+
+      /* ============================================================
+         EXERCISE DATABASE (12 ZERO-EQUIPMENT EXERCISES)
+      ============================================================ */
+      var EXERCISES = {
+        'Jumping Jacks': {
+          anim: 'jack', type: 'Warm-Up Cardio',
+          primary: 'Shoulders & Full Body',
+          secondary: 'Calves, Core & Heart Rate',
+          cues: [
+            'Start standing tall with feet together and arms at your sides.',
+            'Jump feet out wide while swinging arms overhead in a smooth arc.',
+            'Land softly on the balls of your feet and repeat rhythmically.'
+          ]
+        },
+        'Arm Circles': {
+          anim: 'circle', type: 'Muscular Endurance',
+          primary: 'Shoulders (All Delts)',
+          secondary: 'Upper Traps & Forearms',
+          cues: [
+            'Extend both arms straight out at shoulder height.',
+            'Make crisp, controlled circles forward for half the set, then reverse.',
+            'Keep shoulders pulled down away from your ears.'
+          ]
+        },
+        'Shoulder Stretch': {
+          anim: 'stretch', type: 'Mobility & Recovery',
+          primary: 'Deltoids & Upper Back',
+          secondary: 'Rotator Cuff',
+          cues: [
+            'Pull one straight arm gently across your chest with the opposite hand.',
+            'Keep your shoulder dropped low and breathe deeply.',
+            'Switch sides halfway through the timer.'
+          ]
+        },
+        'Push-ups': {
+          anim: 'pushup', type: 'Hypertrophy',
+          primary: 'Chest (Pectorals)',
+          secondary: 'Triceps, Front Delts & Core',
+          cues: [
+            'Place hands slightly wider than shoulders in a rigid plank.',
+            'Lower chest until elbows angle about 45° from your ribs.',
+            'Press through palms to full lockout and squeeze your chest.'
+          ]
+        },
+        'Diamond Push-ups': {
+          anim: 'pushup', type: 'Hypertrophy',
+          primary: 'Triceps & Inner Chest',
+          secondary: 'Front Delts & Core',
+          cues: [
+            'Touch thumbs and index fingers together directly under your chest.',
+            'Keep elbows tucked tightly against your torso as you lower.',
+            'Drive up and squeeze the backs of your arms at the top.'
+          ]
+        },
+        'Pike Push-ups': {
+          anim: 'pike', type: 'Strength & Hypertrophy',
+          primary: 'Shoulders (Front & Side Delts)',
+          secondary: 'Triceps & Upper Chest',
+          cues: [
+            'Hike hips high into an inverted V shape.',
+            'Lower the crown of your head smoothly toward the floor ahead of hands.',
+            'Press back up through your shoulders while keeping core braced.'
+          ]
+        },
+        'Shoulder Taps': {
+          anim: 'tap', type: 'Core & Shoulder Stability',
+          primary: 'Shoulders & Deep Core',
+          secondary: 'Triceps & Obliques',
+          cues: [
+            'Hold a high plank with feet slightly wider than hips.',
+            'Lift one hand to tap the opposite shoulder without swaying hips.',
+            'Alternate slowly with full control.'
+          ]
+        },
+        'Tricep Dips': {
+          anim: 'dip', type: 'Hypertrophy',
+          primary: 'Triceps',
+          secondary: 'Front Delts & Lower Chest',
+          cues: [
+            'Grip the edge of a sturdy chair or couch with fingers forward.',
+            'Keep your back close to the edge and lower until elbows hit 90°.',
+            'Push through the heels of your palms to straight arms.'
+          ]
+        },
+        'Plank': {
+          anim: 'plank', type: 'Core Stability',
+          primary: 'Deep Abs (Transverse)',
+          secondary: 'Shoulders, Glutes & Lower Back',
+          cues: [
+            'Stack elbows directly under shoulders and squeeze your glutes.',
+            'Tuck your pelvis slightly so your lower back stays flat.',
+            'Hold steady and breathe slowly through your nose.'
+          ]
+        },
+        'Mountain Climbers': {
+          anim: 'climber', type: 'Cardio Core',
+          primary: 'Lower Abs & Core',
+          secondary: 'Shoulders, Chest & Hip Flexors',
+          cues: [
+            'Hold a strong high plank with wrists directly below shoulders.',
+            'Drive one knee briskly toward your chest while hips stay flat.',
+            'Alternate legs quickly without bouncing your hips.'
+          ]
+        },
+        'Bicycle Crunches': {
+          anim: 'crunch', type: 'Ab Hypertrophy',
+          primary: 'Obliques & Upper Abs',
+          secondary: 'Lower Abs & Hip Flexors',
+          cues: [
+            'Rest fingertips lightly behind your ears without pulling your neck.',
+            'Curl shoulder blades off the mat and bring opposite elbow toward knee.',
+            'Extend the other leg straight and switch smoothly.'
+          ]
+        },
+        'Flutter Kicks': {
+          anim: 'kick', type: 'Lower Ab Endurance',
+          primary: 'Lower Abs',
+          secondary: 'Hip Flexors & Quads',
+          cues: [
+            'Lie flat and press your lower back firmly into the floor.',
+            'Lift straight legs slightly off the ground.',
+            'Kick feet up and down in small, controlled flutters.'
+          ]
+        }
+      };
+
+      /* ============================================================
+         4 ZERO-EQUIPMENT ROUTINES
+      ============================================================ */
+      var ROUTINES = [
+        {
+          id: 'push_chest',
+          name: 'Push & Chest Builder',
+          level: 'Intermediate',
+          workoutType: 'Hypertrophy',
+          targets: 'Chest • Triceps • Shoulders',
+          overview: 'Classic bodyweight pushing progression targeting pec fullness and lockout strength.',
+          estMin: 12,
+          defaultRest: 30,
+          exercises: [
+            { name: 'Jumping Jacks', mode: 'time', value: 30 },
+            { name: 'Push-ups', mode: 'reps', value: 15 },
+            { name: 'Diamond Push-ups', mode: 'reps', value: 10 },
+            { name: 'Tricep Dips', mode: 'reps', value: 12 },
+            { name: 'Push-ups', mode: 'reps', value: 12 },
+            { name: 'Shoulder Stretch', mode: 'time', value: 30 }
+          ]
+        },
+        {
+          id: 'shoulder_sculpt',
+          name: 'Shoulder Sculpt',
+          level: 'Intermediate',
+          workoutType: 'Strength & Endurance',
+          targets: 'Shoulders • Upper Back • Arms',
+          overview: 'Zero-weight delt burner using pike angles, isometric stability, and continuous tension.',
+          estMin: 11,
+          defaultRest: 30,
+          exercises: [
+            { name: 'Arm Circles', mode: 'time', value: 30 },
+            { name: 'Pike Push-ups', mode: 'reps', value: 10 },
+            { name: 'Shoulder Taps', mode: 'reps', value: 20 },
+            { name: 'Plank', mode: 'time', value: 40 },
+            { name: 'Arm Circles', mode: 'reps', value: 20 },
+            { name: 'Shoulder Stretch', mode: 'time', value: 30 }
+          ]
+        },
+        {
+          id: 'arm_finisher',
+          name: 'Arm Finisher',
+          level: 'All Levels',
+          workoutType: 'Hypertrophy',
+          targets: 'Triceps • Shoulders • Chest',
+          overview: 'High-tempo arm pump combining close-grip pushing, chair dips, and stability holds.',
+          estMin: 10,
+          defaultRest: 20,
+          exercises: [
+            { name: 'Arm Circles', mode: 'time', value: 30 },
+            { name: 'Diamond Push-ups', mode: 'reps', value: 12 },
+            { name: 'Tricep Dips', mode: 'reps', value: 15 },
+            { name: 'Shoulder Taps', mode: 'reps', value: 16 },
+            { name: 'Tricep Dips', mode: 'reps', value: 12 },
+            { name: 'Shoulder Stretch', mode: 'time', value: 30 }
+          ]
+        },
+        {
+          id: 'core_abs',
+          name: 'Core & Abs Burn',
+          level: 'All Levels',
+          workoutType: 'Core Conditioning',
+          targets: 'Upper Abs • Lower Abs • Obliques',
+          overview: 'Fast, continuous abdominal circuit mixing planks, rotational crunches, and lower-ab work.',
+          estMin: 10,
+          defaultRest: 20,
+          exercises: [
+            { name: 'Jumping Jacks', mode: 'time', value: 30 },
+            { name: 'Plank', mode: 'time', value: 45 },
+            { name: 'Mountain Climbers', mode: 'time', value: 30 },
+            { name: 'Bicycle Crunches', mode: 'reps', value: 20 },
+            { name: 'Flutter Kicks', mode: 'time', value: 30 },
+            { name: 'Plank', mode: 'time', value: 30 }
+          ]
+        }
+      ];
+
+      /* ============================================================
+         INLINE SVG ANIMATION RENDERER
+      ============================================================ */
+      function getSVG(anim, w, h) {
+        var c = '#10B981';
+        var j = '#FFFFFF';
+        var f = '#222832';
+        var s = 'width="' + w + '" height="' + h + '"';
+
+        switch (anim) {
+          case 'pushup':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<line x1="8" y1="64" x2="112" y2="64" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/>' +
+              '<g class="a-pushup">' +
+              '<circle cx="92" cy="31" r="6" fill="' + j + '"/>' +
+              '<line x1="86" y1="36" x2="46" y2="46" stroke="' + c + '" stroke-width="5.5" stroke-linecap="round"/>' +
+              '<line x1="46" y1="46" x2="18" y2="60" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="80" y1="38" x2="86" y2="54" stroke="' + j + '" stroke-width="3.5" stroke-linecap="round"/>' +
+              '</g>' +
+              '<line x1="86" y1="63" x2="86" y2="54" stroke="' + c + '" stroke-width="3" stroke-linecap="round" opacity="0.55"/>' +
+              '</svg>';
+          case 'pike':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<line x1="8" y1="64" x2="112" y2="64" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/>' +
+              '<g class="a-pike">' +
+              '<circle cx="82" cy="38" r="5.5" fill="' + j + '"/>' +
+              '<line x1="76" y1="34" x2="54" y2="16" stroke="' + c + '" stroke-width="5.5" stroke-linecap="round"/>' +
+              '<line x1="54" y1="16" x2="26" y2="60" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="76" y1="34" x2="88" y2="52" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round"/>' +
+              '</g></svg>';
+          case 'dip':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<rect x="14" y="42" width="22" height="22" rx="3" fill="#1C2129" stroke="' + f + '" stroke-width="2"/>' +
+              '<line x1="8" y1="64" x2="112" y2="64" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/>' +
+              '<g class="a-dip">' +
+              '<circle cx="48" cy="18" r="5.5" fill="' + j + '"/>' +
+              '<line x1="48" y1="24" x2="48" y2="44" stroke="' + c + '" stroke-width="5.5" stroke-linecap="round"/>' +
+              '<line x1="48" y1="28" x2="34" y2="40" stroke="' + j + '" stroke-width="3.5" stroke-linecap="round"/>' +
+              '<line x1="48" y1="44" x2="82" y2="54" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="82" y1="54" x2="94" y2="62" stroke="' + j + '" stroke-width="3.5" stroke-linecap="round"/>' +
+              '</g></svg>';
+          case 'tap':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<line x1="8" y1="64" x2="112" y2="64" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/>' +
+              '<circle cx="92" cy="34" r="5.5" fill="' + j + '"/>' +
+              '<line x1="86" y1="38" x2="46" y2="46" stroke="' + c + '" stroke-width="5.5" stroke-linecap="round"/>' +
+              '<line x1="46" y1="46" x2="18" y2="60" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="84" y1="40" x2="84" y2="62" stroke="' + j + '" stroke-width="3.5" stroke-linecap="round"/>' +
+              '<line class="a-tap" x1="82" y1="38" x2="82" y2="60" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round"/>' +
+              '</svg>';
+          case 'circle':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<circle cx="60" cy="18" r="6" fill="' + j + '"/>' +
+              '<line x1="60" y1="24" x2="60" y2="50" stroke="' + c + '" stroke-width="6" stroke-linecap="round"/>' +
+              '<line x1="60" y1="50" x2="50" y2="66" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="60" y1="50" x2="70" y2="66" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<g class="a-circle">' +
+              '<circle cx="60" cy="30" r="18" fill="none" stroke="rgba(16,185,129,0.3)" stroke-width="2" stroke-dasharray="4 4"/>' +
+              '<line x1="42" y1="30" x2="78" y2="30" stroke="' + c + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<circle cx="42" cy="30" r="3" fill="' + j + '"/>' +
+              '<circle cx="78" cy="30" r="3" fill="' + j + '"/>' +
+              '</g></svg>';
+          case 'plank':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<line x1="8" y1="64" x2="112" y2="64" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/>' +
+              '<ellipse class="a-plank" cx="58" cy="44" rx="18" ry="6" fill="rgba(16,185,129,0.4)"/>' +
+              '<circle cx="94" cy="36" r="5.5" fill="' + j + '"/>' +
+              '<line x1="88" y1="40" x2="48" y2="46" stroke="' + c + '" stroke-width="5.5" stroke-linecap="round"/>' +
+              '<line x1="48" y1="46" x2="18" y2="60" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="82" y1="42" x2="80" y2="61" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="80" y1="61" x2="92" y2="61" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round"/>' +
+              '</svg>';
+          case 'climber':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<line x1="8" y1="64" x2="112" y2="64" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/>' +
+              '<circle cx="92" cy="34" r="5.5" fill="' + j + '"/>' +
+              '<line x1="86" y1="38" x2="46" y2="46" stroke="' + c + '" stroke-width="5.5" stroke-linecap="round"/>' +
+              '<line x1="82" y1="40" x2="82" y2="61" stroke="' + j + '" stroke-width="3.5" stroke-linecap="round"/>' +
+              '<line class="a-climber-a" x1="46" y1="46" x2="22" y2="60" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line class="a-climber-b" x1="46" y1="46" x2="22" y2="60" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>' +
+              '</svg>';
+          case 'crunch':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<line x1="8" y1="64" x2="112" y2="64" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/>' +
+              '<line x1="56" y1="56" x2="82" y2="40" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="82" y1="40" x2="98" y2="60" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<g class="a-crunch">' +
+              '<line x1="56" y1="56" x2="28" y2="44" stroke="' + c + '" stroke-width="5.5" stroke-linecap="round"/>' +
+              '<circle cx="22" cy="40" r="5.5" fill="' + j + '"/>' +
+              '</g></svg>';
+          case 'kick':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<line x1="8" y1="64" x2="112" y2="64" stroke="' + f + '" stroke-width="3" stroke-linecap="round"/>' +
+              '<circle cx="22" cy="54" r="5.5" fill="' + j + '"/>' +
+              '<line x1="28" y1="58" x2="54" y2="58" stroke="' + c + '" stroke-width="5.5" stroke-linecap="round"/>' +
+              '<line class="a-kick-a" x1="54" y1="58" x2="98" y2="58" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line class="a-kick-b" x1="54" y1="58" x2="98" y2="58" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>' +
+              '</svg>';
+          case 'jack':
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<circle cx="60" cy="18" r="6" fill="' + j + '"/>' +
+              '<line x1="60" y1="24" x2="60" y2="48" stroke="' + c + '" stroke-width="6" stroke-linecap="round"/>' +
+              '<line x1="60" y1="48" x2="50" y2="66" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="60" y1="48" x2="70" y2="66" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line class="a-jack-r" x1="60" y1="28" x2="40" y2="44" stroke="' + c + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line class="a-jack-l" x1="60" y1="28" x2="80" y2="44" stroke="' + c + '" stroke-width="4" stroke-linecap="round"/>' +
+              '</svg>';
+          case 'stretch':
+          default:
+            return '<svg ' + s + ' viewBox="0 0 120 75">' +
+              '<circle cx="60" cy="18" r="6" fill="' + j + '"/>' +
+              '<line x1="60" y1="24" x2="60" y2="50" stroke="' + c + '" stroke-width="6" stroke-linecap="round"/>' +
+              '<line x1="60" y1="50" x2="52" y2="66" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line x1="60" y1="50" x2="68" y2="66" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '<line class="a-stretch" x1="48" y1="30" x2="76" y2="30" stroke="' + j + '" stroke-width="4" stroke-linecap="round"/>' +
+              '</svg>';
+        }
+      }
+
+      /* ============================================================
+         APP STATE & PERSISTENCE
+      ============================================================ */
+      var STORAGE_KEY = 'apexbw_guided_v3';
+      var REST_OPTS = [15, 20, 30, 45, 60, 90];
+      var PREP_OPTS = [3, 5];
+
+      var app = {
+        sound: true,
+        prepSec: 3,
+        sessionRest: 30,
+        userRest: null,
+        selectedRoutine: null,
+        resumeOnClose: true,
+        history: [],
+        session: null
+      };
+
+      var activeTimer = null;
+      var audioCtx = null;
+      var toastTimer = null;
+
+      function loadState() {
+        var raw = safeGet(STORAGE_KEY);
+        if (!raw) return;
+        try {
+          var p = JSON.parse(raw);
+          if (typeof p.sound === 'boolean') app.sound = p.sound;
+          if (typeof p.prepSec === 'number') app.prepSec = p.prepSec;
+          if (typeof p.sessionRest === 'number') app.sessionRest = p.sessionRest;
+          if (typeof p.userRest === 'number') app.userRest = p.userRest;
+          if (Array.isArray(p.history)) app.history = p.history;
+        } catch (e) {}
+      }
+
+      function saveState() {
+        safeSet(STORAGE_KEY, JSON.stringify({
+          sound: app.sound,
+          prepSec: app.prepSec,
+          sessionRest: app.sessionRest,
+          userRest: app.userRest,
+          history: app.history
+        }));
+      }
+
+      function fmtTime(sec) {
+        var s = Math.max(0, Math.floor(sec));
+        var m = Math.floor(s / 60);
+        var r = s % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+      }
+
+      function fmtTarget(ex) {
+        return ex.mode === 'time' ? fmtTime(ex.value) : ('x' + ex.value);
+      }
+
+      function esc(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 1800);
+      }
+
+      function beep(freq, dur, count) {
+        if (!app.sound) return;
+        try {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          for (var i = 0; i < (count || 1); i++) {
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            var t = audioCtx.currentTime + i * 0.16;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq || 880, t);
+            gain.gain.setValueAtTime(0.18, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.12));
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + (dur || 0.12) + 0.02);
+          }
+        } catch (e) {}
+      }
+
+      function calcStreak() {
+        if (!app.history.length) return 0;
+        var seen = {}, days = [];
+        for (var i = 0; i < app.history.length; i++) {
+          var d = new Date(app.history[i].date).toDateString();
+          if (!seen[d]) { seen[d] = true; days.push(d); }
+        }
+        var today = new Date();
+        var yest = new Date(today.getTime() - 86400000);
+        if (days[0] !== today.toDateString() && days[0] !== yest.toDateString()) return 0;
+        var streak = 1, cur = new Date(days[0]);
+        for (var j = 1; j < days.length; j++) {
+          cur = new Date(cur.getTime() - 86400000);
+          if (days[j] === cur.toDateString()) streak++; else break;
+        }
+        return streak;
+      }
+
+      /* ============================================================
+         SCREEN NAVIGATION
+      ============================================================ */
+      function showScreen(id) {
+        var all = document.querySelectorAll('.screen');
+        for (var i = 0; i < all.length; i++) {
+          all[i].classList.toggle('active', all[i].id === id);
+        }
+      }
+
+      function stopTimer() {
+        if (activeTimer) {
+          clearInterval(activeTimer);
+          activeTimer = null;
+        }
+      }
+
+      /* ============================================================
+         RENDER: HOME & HISTORY
+      ============================================================ */
+      function renderHome() {
+        var el = document.getElementById('home-scroll');
+        var streak = calcStreak();
+        var html = '<div class="card card-glow row-between">' +
+          '<div>' +
+          '<div style="font-size:10px;font-weight:800;color:var(--emerald);text-transform:uppercase;letter-spacing:0.06em;">Home Bodyweight</div>' +
+          '<div style="font-size:16px;font-weight:800;margin-top:2px;">' + app.history.length + ' Workouts Done</div>' +
+          '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + (streak > 0 ? streak + '-day streak active' : 'Pick a routine to start') + '</div>' +
+          '</div>' +
+          '<div style="font-size:26px;" aria-hidden="true">🔥</div>' +
+          '</div>';
+
+        for (var i = 0; i < ROUTINES.length; i++) {
+          var r = ROUTINES[i];
+          html += '<button type="button" class="routine-card" data-action="open-routine" data-id="' + r.id + '">' +
+            '<div class="badges">' +
+            '<span class="badge badge-emerald">' + esc(r.workoutType) + '</span>' +
+            '<span class="badge badge-blue">' + esc(r.targets) + '</span>' +
+            '</div>' +
+            '<h2 class="routine-title">' + esc(r.name) + '</h2>' +
+            '<p class="routine-desc">' + esc(r.overview) + '</p>' +
+            '<div class="routine-meta">' +
+            '<span><strong>' + r.exercises.length + '</strong> moves</span>' +
+            '<span>•</span>' +
+            '<span><strong>' + r.estMin + ' min</strong></span>' +
+            '<span>•</span>' +
+            '<span>Rest <strong>' + r.defaultRest + 's</strong></span>' +
+            '</div>' +
+            '</button>';
+        }
+        el.innerHTML = html;
+      }
+
+      function renderHistory() {
+        var el = document.getElementById('history-scroll');
+        var totalMin = 0;
+        for (var i = 0; i < app.history.length; i++) {
+          totalMin += Math.max(1, Math.round(app.history[i].durationSec / 60));
+        }
+        document.getElementById('history-sub').textContent = app.history.length + ' saved workouts';
+
+        var html = '<div class="grid-2">' +
+          '<div class="card" style="margin-bottom:0;">' +
+          '<div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;">Streak</div>' +
+          '<div class="metric-big" style="color:var(--emerald);">' + calcStreak() + ' <span style="font-size:13px;color:var(--muted);">days</span></div>' +
+          '</div>' +
+          '<div class="card" style="margin-bottom:0;">' +
+          '<div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;">Total Time</div>' +
+          '<div class="metric-big">' + totalMin + ' <span style="font-size:13px;color:var(--muted);">min</span></div>' +
+          '</div>' +
+          '</div>';
+
+        if (!app.history.length) {
+          html += '<div class="card" style="text-align:center;padding:34px 16px;">' +
+            '<div style="font-size:15px;font-weight:800;">No workouts yet</div>' +
+            '<p class="routine-desc">Complete a guided session to see your progress and streak here.</p>' +
+            '</div>';
+          el.innerHTML = html;
+          return;
+        }
+
+        html += '<div class="row-between" style="margin:12px 0 8px;">' +
+          '<span style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">Recent Sessions</span>' +
+          '<button type="button" class="badge badge-muted" data-action="clear-history">Clear</button>' +
+          '</div>';
+
+        for (var j = 0; j < app.history.length; j++) {
+          var h = app.history[j];
+          var d = new Date(h.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+          html += '<div class="card">' +
+            '<div class="row-between">' +
+            '<div>' +
+            '<div style="font-size:15px;font-weight:800;">' + esc(h.name) + '</div>' +
+            '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + esc(d) + ' • ' + h.exercises + ' exercises</div>' +
+            '</div>' +
+            '<span class="badge badge-emerald">' + fmtTime(h.durationSec) + '</span>' +
+            '</div>' +
+            '</div>';
+        }
+        el.innerHTML = html;
+      }
+
+      /* ============================================================
+         RENDER: PRE-WORKOUT OVERVIEW (SCREENSHOT 1)
+      ============================================================ */
+      function openRoutineOverview(id) {
+        var r = null;
+        for (var i = 0; i < ROUTINES.length; i++) {
+          if (ROUTINES[i].id === id) { r = ROUTINES[i]; break; }
+        }
+        if (!r) return;
+        app.selectedRoutine = r;
+        app.sessionRest = app.userRest || r.defaultRest;
+        renderOverview();
+        showScreen('screen-overview');
+      }
+
+      function renderOverview() {
+        var r = app.selectedRoutine;
+        document.getElementById('overview-title').textContent = r.name;
+        var el = document.getElementById('overview-scroll');
+
+        var html = '<div class="stats-strip">' +
+          '<div class="stat-pill"><div class="stat-val">' + esc(r.level) + '</div><div class="stat-lbl">Level</div></div>' +
+          '<div class="stat-pill"><div class="stat-val">' + r.estMin + ' min</div><div class="stat-lbl">Est. Time</div></div>' +
+          '<div class="stat-pill"><div class="stat-val">' + r.exercises.length + ' Moves</div><div class="stat-lbl">Focus</div></div>' +
+          '</div>' +
+          '<button type="button" class="settings-row" data-action="open-settings">' +
+          '<div>' +
+          '<div style="font-size:14px;font-weight:800;">Workout settings</div>' +
+          '<div style="font-size:12px;color:var(--muted);margin-top:2px;">Rest: ' + app.sessionRest + 's • Countdown: ' + app.prepSec + 's</div>' +
+          '</div>' +
+          '<span style="font-size:13px;font-weight:800;color:var(--emerald);">Edit &rsaquo;</span>' +
+          '</button>' +
+          '<h3 class="section-heading">Exercises</h3>' +
+          '<div class="card" style="padding:4px 14px;">';
+
+        for (var i = 0; i < r.exercises.length; i++) {
+          var ex = r.exercises[i];
+          var meta = EXERCISES[ex.name] || { anim: 'pushup' };
+          html += '<div class="ex-list-row">' +
+            '<button type="button" class="ex-thumb" data-action="open-guide" data-name="' + esc(ex.name) + '">' +
+            getSVG(meta.anim, 66, 52) +
+            '</button>' +
+            '<div style="flex:1;min-width:0;">' +
+            '<div class="ex-row-title">' + esc(ex.name) + '</div>' +
+            '<div class="ex-row-sub">' + fmtTarget(ex) + '</div>' +
+            '</div>' +
+            '<button type="button" class="circle-btn" style="width:34px;height:34px;" data-action="open-guide" data-name="' + esc(ex.name) + '" aria-label="Guide">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>' +
+            '</svg>' +
+            '</button>' +
+            '</div>';
+        }
+        html += '</div>';
+        el.innerHTML = html;
+      }
+
+      /* ============================================================
+         GUIDED ACTIVE PLAYER & REST ENGINE
+      ============================================================ */
+      function startSession() {
+        var r = app.selectedRoutine;
+        if (!r) return;
+        beep(660, 0.05, 1);
+        stopTimer();
+        app.session = {
+          routine: r,
+          index: 0,
+          phase: 'prep', // prep | work | rest
+          paused: false,
+          remaining: app.prepSec,
+          startTime: Date.now()
+        };
+        enterExercise(0);
+      }
+
+      function enterExercise(idx) {
+        stopTimer();
+        var s = app.session;
+        if (!s) return;
+        if (idx >= s.routine.exercises.length) {
+          finishSession();
+          return;
+        }
+        s.index = idx;
+        s.paused = false;
+        var ex = s.routine.exercises[idx];
+
+        if (ex.mode === 'time') {
+          s.phase = 'prep';
+          s.remaining = app.prepSec;
+        } else {
+          s.phase = 'work';
+          s.remaining = 0;
+        }
+
+        renderPlayer();
+        showScreen('screen-player');
+
+        if (ex.mode === 'time') {
+          startPlayerTick();
+        }
+      }
+
+      function startPlayerTick() {
+        stopTimer();
+        activeTimer = setInterval(function () {
+          var s = app.session;
+          if (!s || s.paused) return;
+          if (s.phase === 'prep') {
+            s.remaining--;
+            if (s.remaining <= 0) {
+              s.phase = 'work';
+              s.remaining = s.routine.exercises[s.index].value;
+              beep(920, 0.14, 1);
+            } else {
+              beep(640, 0.08, 1);
+            }
+            updatePlayerReadout();
+          } else if (s.phase === 'work') {
+            s.remaining--;
+            if (s.remaining <= 3 && s.remaining > 0) beep(640, 0.08, 1);
+            if (s.remaining <= 0) {
+              beep(960, 0.14, 2);
+              goAfterExercise();
+              return;
+            }
+            updatePlayerReadout();
+          }
+        }, 1000);
+      }
+
+      function goAfterExercise() {
+        stopTimer();
+        var s = app.session;
+        if (!s) return;
+        if (s.index >= s.routine.exercises.length - 1) {
+          finishSession();
+        } else {
+          enterRest();
+        }
+      }
+
+      function goPrevExercise() {
+        if (!app.session) return;
+        if (app.session.index > 0) {
+          enterExercise(app.session.index - 1);
+        }
+      }
+
+      function enterRest() {
+        stopTimer();
+        var s = app.session;
+        s.phase = 'rest';
+        s.remaining = app.sessionRest;
+        s.paused = false;
+
+        var nextEx = s.routine.exercises[s.index + 1];
+        var nextMeta = EXERCISES[nextEx.name] || { anim: 'pushup' };
+
+        document.getElementById('rest-readout').textContent = fmtTime(s.remaining);
+        document.getElementById('rest-next-name').textContent = nextEx.name;
+        document.getElementById('rest-next-target').textContent = fmtTarget(nextEx);
+        document.getElementById('rest-preview-card').innerHTML = getSVG(nextMeta.anim, 240, 150);
+
+        showScreen('screen-rest');
+
+        activeTimer = setInterval(function () {
+          if (!app.session || app.session.paused) return;
+          app.session.remaining--;
+          if (app.session.remaining <= 3 && app.session.remaining > 0) beep(600, 0.08, 1);
+          if (app.session.remaining <= 0) {
+            beep(920, 0.14, 1);
+            enterExercise(app.session.index + 1);
+            return;
+          }
+          document.getElementById('rest-readout').textContent = fmtTime(app.session.remaining);
+        }, 1000);
+      }
+
+      function renderPlayer() {
+        var s = app.session;
+        var list = s.routine.exercises;
+        var ex = list[s.index];
+        var meta = EXERCISES[ex.name] || { anim: 'pushup', primary: 'Upper Body' };
+        var nextEx = list[s.index + 1];
+
+        var segHtml = '';
+        for (var i = 0; i < list.length; i++) {
+          var cls = i < s.index ? 'seg-bar done' : (i === s.index ? 'seg-bar current' : 'seg-bar');
+          segHtml += '<div class="' + cls + '"></div>';
+        }
+        document.getElementById('player-progress').innerHTML = segHtml;
+        document.getElementById('player-next-name').textContent = nextEx ? nextEx.name : 'Finish';
+        document.getElementById('player-svg-wrap').innerHTML = getSVG(meta.anim, 270, 170);
+        document.getElementById('player-ex-name').textContent = ex.name;
+        document.getElementById('player-muscle-badge').textContent = meta.primary;
+
+        var ctrl = document.getElementById('player-controls');
+        if (ex.mode === 'time') {
+          ctrl.innerHTML =
+            '<button type="button" class="ctrl-main-pill" data-action="player-toggle-pause">' +
+            (s.paused ? '▶ Play' : '⏸ Pause') +
+            '</button>' +
+            '<button type="button" class="ctrl-round" data-action="player-next" aria-label="Skip">' +
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><rect x="17" y="5" width="2.5" height="14"></rect></svg>' +
+            '</button>';
+        } else {
+          ctrl.innerHTML =
+            '<button type="button" class="ctrl-round" data-action="player-prev" aria-label="Previous">' +
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><rect x="5" y="5" width="2.5" height="14"></rect></svg>' +
+            '</button>' +
+            '<button type="button" class="ctrl-main-pill" data-action="player-next" aria-label="Done">' +
+            '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+            '</button>' +
+            '<button type="button" class="ctrl-round" data-action="player-next" aria-label="Next">' +
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><rect x="17" y="5" width="2.5" height="14"></rect></svg>' +
+            '</button>';
+        }
+        updatePlayerReadout();
+      }
+
+      function updatePlayerReadout() {
+        var s = app.session;
+        if (!s) return;
+        var ex = s.routine.exercises[s.index];
+        var prepEl = document.getElementById('prep-overlay');
+        var readEl = document.getElementById('player-readout');
+
+        if (ex.mode === 'time') {
+          if (s.phase === 'prep') {
+            prepEl.style.display = 'flex';
+            document.getElementById('prep-num').textContent = s.remaining;
+            readEl.textContent = fmtTime(ex.value);
+          } else {
+            prepEl.style.display = 'none';
+            readEl.textContent = fmtTime(s.remaining);
+          }
+        } else {
+          prepEl.style.display = 'none';
+          readEl.textContent = 'x ' + ex.value;
+        }
+      }
+
+      /* ============================================================
+         COMPLETION SCREEN
+      ============================================================ */
+      function finishSession() {
+        stopTimer();
+        var s = app.session;
+        var dur = Math.max(10, Math.floor((Date.now() - s.startTime) / 1000));
+        var r = s.routine;
+
+        var el = document.getElementById('complete-scroll');
+        el.innerHTML =
+          '<div class="complete-icon">' +
+          '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+          '</div>' +
+          '<h2 style="font-size:24px;font-weight:900;margin:0 0 6px;">Workout Complete!</h2>' +
+          '<p style="color:var(--muted);font-size:14px;margin:0 0 24px;">' + esc(r.name) + '</p>' +
+          '<div class="grid-2">' +
+          '<div class="card" style="margin-bottom:0;"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;">Total Time</div><div class="metric-big" style="color:var(--emerald);">' + fmtTime(dur) + '</div></div>' +
+          '<div class="card" style="margin-bottom:0;"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;">Exercises</div><div class="metric-big">' + r.exercises.length + '</div></div>' +
+          '</div>' +
+          '<div class="card" style="margin:10px 0 24px;">' +
+          '<div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;">Target Muscles Worked</div>' +
+          '<div style="font-size:14px;font-weight:700;margin-top:6px;">' + esc(r.targets) + '</div>' +
+          '</div>' +
+          '<button type="button" class="btn-primary" data-action="save-complete" data-dur="' + dur + '">Finish &amp; Save</button>';
+
+        showScreen('screen-complete');
+      }
+
+      /* ============================================================
+         MODALS: EXERCISE GUIDE & WORKOUT SETTINGS
+      ============================================================ */
+      function openGuide(name) {
+        var wasPaused = false;
+        if (app.session && (app.session.phase === 'prep' || app.session.phase === 'work' || app.session.phase === 'rest')) {
+          wasPaused = app.session.paused;
+          app.session.paused = true;
+        }
+        app.resumeOnClose = !wasPaused;
+        var meta = EXERCISES[name] || { anim: 'pushup', type: 'Bodyweight', primary: 'Upper Body', secondary: 'Core', cues: ['Keep core tight.', 'Move smoothly.', 'Breathe evenly.'] };
+        var cues = '';
+        for (var i = 0; i < meta.cues.length; i++) cues += '<li>' + esc(meta.cues[i]) + '</li>';
+
+        var sheet = document.getElementById('modal-sheet');
+        sheet.innerHTML =
+          '<div class="row-between">' +
+          '<div><span class="badge badge-emerald">' + esc(meta.type) + '</span><h3 style="margin:6px 0 0;font-size:19px;font-weight:800;">' + esc(name) + '</h3></div>' +
+          '<button type="button" class="circle-btn" data-action="close-modal" data-resume="' + (wasPaused ? '0' : '1') + '" aria-label="Close">✕</button>' +
+          '</div>' +
+          '<div class="modal-stage">' + getSVG(meta.anim, 240, 145) + '</div>' +
+          '<div class="card" style="background:var(--bg);padding:12px;margin-bottom:12px;">' +
+          '<div style="font-size:10px;font-weight:800;color:var(--emerald);text-transform:uppercase;">Primary Target</div>' +
+          '<div style="font-size:13.5px;font-weight:700;margin-top:2px;">' + esc(meta.primary) + '</div>' +
+          '<div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-top:8px;">Secondary Muscles</div>' +
+          '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">' + esc(meta.secondary) + '</div>' +
+          '</div>' +
+          '<div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;">How to Perform</div>' +
+          '<ul class="cue-list">' + cues + '</ul>' +
+          '<button type="button" class="btn-primary" data-action="close-modal" data-resume="' + (wasPaused ? '0' : '1') + '">Got It</button>';
+
+        document.getElementById('modal-overlay').classList.remove('hidden');
+      }
+
+      function openSettingsModal() {
+        var rPills = '';
+        for (var i = 0; i < REST_OPTS.length; i++) {
+          var s = REST_OPTS[i];
+          rPills += '<button type="button" class="opt-pill ' + (app.sessionRest === s ? 'active' : '') + '" data-action="set-rest" data-sec="' + s + '">' + s + 's</button>';
+        }
+        var pPills = '';
+        for (var j = 0; j < PREP_OPTS.length; j++) {
+          var p = PREP_OPTS[j];
+          pPills += '<button type="button" class="opt-pill ' + (app.prepSec === p ? 'active' : '') + '" data-action="set-prep" data-sec="' + p + '">' + p + 's Countdown</button>';
+        }
+        document.getElementById('modal-sheet').innerHTML =
+          '<div class="row-between" style="margin-bottom:14px;">' +
+          '<h3 style="margin:0;font-size:18px;font-weight:800;">Workout settings</h3>' +
+          '<button type="button" class="circle-btn" data-action="close-modal">✕</button>' +
+          '</div>' +
+          '<div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">Rest Interval Between Exercises</div>' +
+          '<div class="pill-grid">' + rPills + '</div>' +
+          '<div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">Get Ready Countdown</div>' +
+          '<div class="grid-2" style="margin-top:10px;margin-bottom:20px;">' + pPills + '</div>' +
+          '<button type="button" class="btn-primary" data-action="close-modal">Done</button>';
+
+        document.getElementById('modal-overlay').classList.remove('hidden');
+      }
+
+      function closeModal(resume) {
+        document.getElementById('modal-overlay').classList.add('hidden');
+        if (resume && app.session) {
+          app.session.paused = false;
+        }
+      }
+
+      /* ============================================================
+         EVENT BINDINGS
+      ============================================================ */
+      function bindEvents() {
+        document.getElementById('sound-toggle-btn').addEventListener('click', function () {
+          app.sound = !app.sound;
+          document.getElementById('sound-icon').style.opacity = app.sound ? '1' : '0.38';
+          saveState();
+          if (app.sound) beep(660, 0.08, 1);
+          showToast(app.sound ? 'Sound ON' : 'Sound muted');
+        });
+
+        document.getElementById('overview-back-btn').addEventListener('click', function () {
+          showScreen('screen-home');
+        });
+
+        document.getElementById('overview-start-btn').addEventListener('click', startSession);
+
+        document.getElementById('player-close-btn').addEventListener('click', function () {
+          stopTimer();
+          app.session = null;
+          showScreen('screen-overview');
+        });
+
+        document.getElementById('player-info-btn').addEventListener('click', function () {
+          if (!app.session) return;
+          openGuide(app.session.routine.exercises[app.session.index].name);
+        });
+
+        document.getElementById('player-ex-q').addEventListener('click', function () {
+          if (!app.session) return;
+          openGuide(app.session.routine.exercises[app.session.index].name);
+        });
+
+        document.getElementById('rest-plus-btn').addEventListener('click', function () {
+          if (!app.session) return;
+          app.session.remaining += 10;
+          document.getElementById('rest-readout').textContent = fmtTime(app.session.remaining);
+        });
+
+        document.getElementById('rest-skip-btn').addEventListener('click', function () {
+          if (!app.session) return;
+          beep(880, 0.1, 1);
+          enterExercise(app.session.index + 1);
+        });
+
+        document.getElementById('rest-next-info').addEventListener('click', function () {
+          if (!app.session) return;
+          var nextEx = app.session.routine.exercises[app.session.index + 1];
+          if (nextEx) openGuide(nextEx.name);
+        });
+
+        document.getElementById('modal-overlay').addEventListener('click', function (e) {
+          if (e.target === this) closeModal(app.resumeOnClose);
+        });
+
+        document.addEventListener('click', function (e) {
+          var t = e.target.closest ? e.target.closest('[data-tab], [data-action]') : null;
+          if (!t) return;
+
+          var tab = t.getAttribute('data-tab');
+          if (tab) {
+            if (tab === 'home') { renderHome(); showScreen('screen-home'); }
+            if (tab === 'history') { renderHistory(); showScreen('screen-history'); }
+            return;
+          }
+
+          var act = t.getAttribute('data-action');
+          if (act === 'open-routine') openRoutineOverview(t.getAttribute('data-id'));
+          else if (act === 'open-guide') openGuide(t.getAttribute('data-name'));
+          else if (act === 'open-settings') openSettingsModal();
+          else if (act === 'close-modal') closeModal(t.getAttribute('data-resume') !== '0');
+          else if (act === 'set-rest') {
+            app.userRest = app.sessionRest = parseInt(t.getAttribute('data-sec'), 10);
+            saveState();
+            renderOverview();
+            openSettingsModal();
+          } else if (act === 'set-prep') {
+            app.prepSec = parseInt(t.getAttribute('data-sec'), 10);
+            saveState();
+            renderOverview();
+            openSettingsModal();
+          } else if (act === 'player-toggle-pause') {
+            if (!app.session) return;
+            app.session.paused = !app.session.paused;
+            renderPlayer();
+          } else if (act === 'player-next') {
+            beep(900, 0.1, 1);
+            goAfterExercise();
+          } else if (act === 'player-prev') {
+            goPrevExercise();
+          } else if (act === 'save-complete') {
+            var dur = parseInt(t.getAttribute('data-dur'), 10) || 60;
+            app.history.unshift({
+              id: 'w_' + Date.now(),
+              name: app.session.routine.name,
+              date: new Date().toISOString(),
+              durationSec: dur,
+              exercises: app.session.routine.exercises.length
+            });
+            app.session = null;
+            saveState();
+            renderHistory();
+            showScreen('screen-history');
+            showToast('Workout saved!');
+          } else if (act === 'clear-history') {
+            app.history = [];
+            saveState();
+            renderHistory();
+            showToast('History cleared');
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        loadState();
+        document.getElementById('sound-icon').style.opacity = app.sound ? '1' : '0.38';
+        bindEvents();
+        renderHome();
+      });
+    })();
+  </script>
+</body>
+</html>
